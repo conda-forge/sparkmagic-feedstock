@@ -1,0 +1,81 @@
+schema_version: 1
+
+context:
+  version: "0.23.0"
+
+package:
+  name: sparkmagic
+  version: ${{ version }}
+
+source:
+  url: https://github.com/jupyter-incubator/sparkmagic/archive/${{ version }}.tar.gz
+  sha256: 0ed016f82d5109e809de58007ac9b1dfd254a7f8245774b97ae39b8fd71d278c
+
+build:
+  number: 1
+  noarch: python
+  script:
+    interpreter: bash
+    content: |
+      cd sparkmagic
+      ${{ PYTHON }} -m pip install . -vv
+
+      for kernel in pysparkkernel sparkkernel sparkrkernel; do
+        dest="$PREFIX/share/jupyter/kernels/$kernel"
+        mkdir -p "$dest"
+        cp "sparkmagic/kernels/$kernel/kernel.json" "sparkmagic/kernels/$kernel/kernel.js" "$dest/"
+      done
+
+      mkdir -p "$PREFIX/etc/jupyter/jupyter_server_config.d"
+      cp "$RECIPE_DIR/sparkmagic.json" "$PREFIX/etc/jupyter/jupyter_server_config.d/"
+
+requirements:
+  host:
+    - python ${{ python_min }}.*
+    - pip
+    - setuptools
+  run:
+    - python >=${{ python_min }}
+    - autovizwidget >=0.6
+    - hdijupyterutils >=0.6
+    - ipykernel >=4.2.2
+    - ipython >=4.1.2
+    - ipywidgets >5.0.0
+    - nest-asyncio >1.5.5
+    - notebook >=4.2
+    - numpy
+    - pandas <3.0.0
+    - requests
+    - requests-kerberos >=0.8.0
+    - tornado >=4
+
+tests:
+  - python:
+      imports:
+        - sparkmagic
+      pip_check: true
+      python_version:
+        - ${{ python_min }}.*
+        - "*"
+  - package_contents:
+      files:
+        - etc/jupyter/jupyter_server_config.d/sparkmagic.json
+        - share/jupyter/kernels/pysparkkernel/kernel.json
+        - share/jupyter/kernels/pysparkkernel/kernel.js
+        - share/jupyter/kernels/sparkkernel/kernel.json
+        - share/jupyter/kernels/sparkkernel/kernel.js
+        - share/jupyter/kernels/sparkrkernel/kernel.json
+        - share/jupyter/kernels/sparkrkernel/kernel.js
+
+about:
+  homepage: https://github.com/jupyter-incubator/sparkmagic
+  repository: https://github.com/jupyter-incubator/sparkmagic
+  summary: Jupyter magics and kernels for working with remote Spark clusters
+  license: BSD-3-Clause
+  license_file: LICENSE.md
+
+extra:
+  recipe-maintainers:
+    - itamarst
+    - dbast
+    - devstein
